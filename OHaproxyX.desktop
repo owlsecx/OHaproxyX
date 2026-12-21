@@ -1,0 +1,13 @@
+#!/usr/bin/env xdg-open
+
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=OHaproxyX
+Comment=HAProxy load-balancer configuration hardening auditor (offline, read-only)
+Exec=OHaproxyX
+Icon=/usr/share/icons/Owl.png
+Terminal=true
+Categories=ONet;
+Keywords=OHaproxyX;owlsec;security;haproxy;load-balancer;tls;stats;dataplaneapi;hardening;
+StartupNotify=true

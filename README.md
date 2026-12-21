@@ -1,91 +1,99 @@
-# 🦉 OHaproxyX
+<h1 align="center">🦉 OHaproxyX</h1>
+
+<p align="center"><b>HAProxy Load-Balancer Configuration Auditor</b><br/>
+haproxy.cfg · conf.d · crt / crt-list · map / acl · stats · runtime socket · TLS · Data Plane API</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0c10?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Category-ONetwork-blue?style=flat-square"/>
-  <img src="https://img.shields.io/badge/License-Source_by_2027-red?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Part%20of-OwlSec%20Toolkit-7b5ea7?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Version-1.0-cyan?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-ONet-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
-> **OHaproxyX** — HAProxy Load-Balancer Configuration Auditor
+<p align="center"><a href="https://owlsec.org"><b>owlsec.org</b></a></p>
 
 ---
 
-> ⚠️ **AUTHORISED USE ONLY** — Use only on systems you own or have explicit written permission to test. Unauthorised use is illegal.
-
----
+> ⚠️ **OFFLINE & READ-ONLY.** OHaproxyX parses configuration and certificate
+> metadata and reports — it never connects to HAProxy, the runtime socket or
+> the Data Plane API and never changes anything. Secrets are masked in all
+> output.
 
 ## 📌 Overview
 
-OHaproxyX — HAProxy Load-Balancer Configuration Auditor. It provides stdlib parser — all sections, named defaults, conf.d; Stats page / runtime socket / TLS / backend verify. Built-in demo/self-test paths and severity gates help validate detections without touching production when those flags are used.
+OHaproxyX is an **offline HAProxy hardening auditor**. Its stdlib parser handles
+**`haproxy.cfg` and `conf.d`** across all sections (named defaults included),
+plus **crt / crt-list / map / acl** files and the **Data Plane API** config. It
+audits the **stats page**, **runtime socket**, **frontend / backend TLS and
+certificate verification**, **request smuggling** and **slowloris timeouts**,
+**maxconn**, **dropped privileges**, **userlists**, **peers TLS**, **PEM /
+crt-list / map / acl file permissions**, and **Data Plane API exposure &
+credentials**. It flags **EOL version branches**, masks secrets everywhere, and
+exports reports in **TXT / Markdown / JSON / CSV / SARIF 2.1.0** with CWE +
+MITRE references.
 
----
+## 💭 Why I built this
+
+HAProxy sits at the front of everything, and its config packs a lot of risk into
+a few lines: a stats page with default creds, an admin-level runtime socket, a
+backend with `ssl verify none`, timeouts left open to slowloris, a process that
+never drops root. Those directives are easy to skim past, and the cert, map and
+acl files beside them have their own permission traps. I wanted one offline
+auditor that parses the whole config and its referenced files, reads the
+directives the way an attacker would, masks the secrets, and hands back a graded
+fix list with a hardened template — without ever touching the running proxy.
 
 ## ✨ Features
 
-- Stdlib parser — all sections, named defaults, conf.d
-- Stats page / runtime socket / TLS / backend verify
-- Smuggling, slowloris timeouts, maxconn, privileges
-- PEM / crt-list / map / acl file permission checks
-- Data Plane API exposure & credentials, peers TLS
-- Secrets masked everywhere; --root offline trees
+- **Exposure** — stats page auth / bind scope, runtime socket level & mode, Data Plane API exposure & credentials
+- **TLS** — frontend ciphers / versions, backend `verify`, crt-list, peers TLS
+- **Hardening** — request smuggling, slowloris timeouts, maxconn, dropped privileges, userlists
+- **Files** — PEM / crt-list / map / acl permissions, referenced-file resolution, config secrets
+- **Parser** — all sections + named defaults, conf.d, offline `--root` trees
+- **Mapping** — CWE + MITRE, severity, remediation, EOL version branches; hardened templates; secrets masked
+- **Export** — TXT / Markdown / JSON / CSV / SARIF 2.1.0
+- Self-test `--demo`, CI gates (`--fail-on` / `--min-severity`) and an interactive TUI
 
----
+## 📥 Install
 
-## ⚙️ Requirements
+```bash
+git clone https://github.com/owlsecx/OHaproxyX.git
+cd OHaproxyX
+pip install .           # installs the `OHaproxyX` command
+# or: python3 -m ohaproxyx
+```
 
-- **Linux**
-- **No Python installation needed** — runs as a standalone executable
-
----
+Pure standard library — no third-party dependencies.
 
 ## 🚀 Usage
 
 ```bash
-./OHaproxyX                                     # interactive menu
-./OHaproxyX --scan -r /path/to/root
-./OHaproxyX --demo
-./OHaproxyX --help
+OHaproxyX                                       # interactive TUI
+OHaproxyX -c /etc/haproxy/haproxy.cfg           # audit a config (file or directory)
+OHaproxyX -c /etc/haproxy/conf.d                # audit a conf.d directory
+OHaproxyX --dataplane dataplaneapi.yml          # audit the Data Plane API config
+OHaproxyX -r /mnt/root --scan                   # discover configs under an offline root
+OHaproxyX -c haproxy.cfg --haproxy-version 2.8  # EOL branch matching
+OHaproxyX -c haproxy.cfg --format sarif -o ohx.sarif
+OHaproxyX -c haproxy.cfg --fail-on high          # CI gate (exit 2)
+OHaproxyX --explain OHX-001                       # explain a rule
+OHaproxyX --template haproxy                       # print a hardened template
+OHaproxyX --demo                                  # built-in self-test
 ```
 
----
+## 🗂️ Project layout
+
+A Python package (`ohaproxyx/`): `colours`, `ui`, `config`, `severity`,
+`rules_catalog`, `finding`, `haproxy_data`, `context`, `helpers`, `model`,
+`doc`, `checks_base`, `checks_net`, `checks_files`, `dataplane`, `grade`,
+`audit`, `render`, `exporters`, `save_export`, `templates`, `demo`, `modules`,
+`menu`, `cli` and `entry_point`.
 
 ## 📦 Part of OwlSec Toolkit
 
-This tool is part of the **OwlSec** suite — a collection of 275+ security and privacy tools.
-
-🔗 [owlsec.org](https://owlsec.org)
-
----
+275+ original security and privacy tools — [owlsec.org](https://owlsec.org).
 
 ## ©️ License
 
-© 2026 Owlsec LLC. All rights reserved — source will be published by 1 January 2027.
-
-*Tools are distributed as pre-built executables until their source is published, by 1 January 2027 at the latest.*
-
----
-
-## 🔍 Verification & Transparency
-
-This tool is a pre-built executable until its source is published. These files let you see exactly what is inside it,
-without the source:
-
-- [`SBOM.cdx.json`](SBOM.cdx.json) — CycloneDX inventory: SHA-256 of this
-  binary, bundled CPython version, and every bundled library with its exact
-  version and license. Feed it to Grype, Trivy or Dependency-Track to audit
-  our dependencies for CVEs yourself.
-- [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) — the full license text
-  of every third-party component, extracted from this binary.
-
-**No telemetry, no analytics, no licence check-in.** This tool does not phone
-home. Verify that claim yourself:
-
-```bash
-sudo strace -f -e trace=network ./OHaproxyX --help   # watch every network call
-firejail --net=none ./OHaproxyX --help               # deny the network entirely
-```
-
-Release signing, GPL compliance and vulnerability reporting:
-[**TRUST.md**](https://github.com/owlsecx/owl-os/blob/main/TRUST.md)
+© 2026 Khaled.s.Haddad / Owlsec LLC — [GNU GPL-3.0](LICENSE).
