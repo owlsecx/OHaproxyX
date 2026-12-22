@@ -8,7 +8,7 @@ version = "1.0"
 description = "Offline, read-only HAProxy load-balancer configuration hardening auditor — stdlib parser for haproxy.cfg / conf.d (all sections, named defaults), crt / crt-list / map / acl files and the Data Plane API; checks stats page, runtime socket, frontend/backend TLS & verification, request smuggling and slowloris timeouts, maxconn, privileges, userlists, peers TLS, file permissions and EOL versions; secrets masked, CWE + MITRE references and TXT/Markdown/JSON/CSV/SARIF exports"
 readme = "README.md"
 requires-python = ">=3.8"
-license = { text = "GPL-3.0" }
+license = { text = "GPL-3.0-only" }
 authors = [{ name = "khaled.s.haddad" }]
 keywords = ["haproxy", "load-balancer", "tls", "hardening", "audit", "stats", "dataplane", "sarif", "security", "owlsec"]
 classifiers = [
