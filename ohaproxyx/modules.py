@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+from .presence import denied_notes
+from .compare import DIFF_FORMATS, compare_reports, load_report, render_diff
+from .accepted import apply_accepted, load_accepted
+from .presence import path_is_dir, path_is_file
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -24,10 +28,10 @@ def _ask_path(prompt: str, must_dir: bool = False, allow_dir: bool = False) -> O
         err("No path entered.")
         return None
     p = Path(raw).expanduser()
-    if must_dir and not p.is_dir():
+    if must_dir and not path_is_dir(p):
         err("Not a directory: " + str(p))
         return None
-    if not must_dir and not (p.is_file() or (allow_dir and p.is_dir())):
+    if not must_dir and not (path_is_file(p) or (allow_dir and path_is_dir(p))):
         err("Not found: " + str(p))
         return None
     return p
@@ -44,6 +48,7 @@ def _run_and_show(targets: Dict[str, List[Path]], ctx: Ctx, label: str = "") -> 
     _show_result(res, label)
 
 def _show_result(res: Dict[str, Any], label: str) -> None:
+    res = _without_accepted(res)
     res = filter_min(res, CONFIG.get("min_severity", "info"))
     _LAST["result"] = res
     render_result(res, verbose=True)
@@ -62,12 +67,12 @@ def module_audit_haproxy() -> None:
     p = _ask_path("Path to haproxy.cfg, config directory or dataplaneapi.yml", allow_dir=True)
     if p is None:
         return
-    if p.is_file() and p.suffix.lower() in (".yml", ".yaml"):
+    if path_is_file(p) and p.suffix.lower() in (".yml", ".yaml"):
         _run_and_show({"haproxy": [], "dataplane": [p]}, Ctx(None), _safe_name(str(p)))
         return
     targets: Dict[str, List[Path]] = {"haproxy": [p], "dataplane": []}
-    dp = p / "dataplaneapi.yml" if p.is_dir() else p.parent / "dataplaneapi.yml"
-    if dp.is_file() and confirm("Also audit " + str(dp) + "?", True):
+    dp = p / "dataplaneapi.yml" if path_is_dir(p) else p.parent / "dataplaneapi.yml"
+    if path_is_file(dp) and confirm("Also audit " + str(dp) + "?", True):
         targets["dataplane"].append(dp)
     _run_and_show(targets, Ctx(None), _safe_name(str(p)))
 
@@ -154,6 +159,33 @@ def module_hardening_template() -> None:
     print()
     print(color(txt, C.GREEN))
     offer_save(txt, "haproxy-hardened.cfg" if k == "haproxy" else "dataplaneapi-hardened.yml")
+
+def _without_accepted(res: Dict[str, Any]) -> Dict[str, Any]:
+    """Leave out what the list of the settings accepts, and say what could not be read."""
+    if CONFIG.get("accept_file"):
+        try:
+            res = apply_accepted(res, load_accepted(CONFIG["accept_file"]))
+        except (OSError, ValueError) as e:
+            err("Accepted list not used: " + str(e))
+    return dict(res, notes=(res.get("notes") or []) + denied_notes())
+
+
+def module_compare() -> None:
+    print_header("Compare two reports")
+    info("Two JSON reports of OHaproxyX; a line that only moved is no difference.")
+    old = ask("Older report")
+    new = ask("Newer report") if old else ""
+    if not new:
+        err("No path entered.")
+        return
+    try:
+        diff = compare_reports(load_report(old), load_report(new))
+    except (OSError, ValueError) as e:
+        err(str(e))
+        return
+    render_diff(diff)
+    offer_save(DIFF_FORMATS["html"](diff), "ohaproxyx-comparison.html")
+
 
 def module_settings() -> None:
     while True:

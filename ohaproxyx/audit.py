@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .presence import path_is_dir, path_is_file
 import re
 import time
 from pathlib import Path
@@ -38,6 +39,8 @@ def haproxy_summary(doc: Doc) -> Dict[str, Any]:
 
 def audit_haproxy(doc: Doc) -> Findings:
     m = doc.model
+    if doc.version_override:
+        m.version_hint = doc.version_override
     ff: Findings = []
     for fn in (check_stats, check_socket, check_tls, check_backend_tls, check_http, check_timeouts,
                check_limits, check_logging, check_privilege, check_userlists, check_peers, check_hygiene,
@@ -85,16 +88,16 @@ def audit_doc(d: Doc) -> Dict[str, Any]:
 
 def expand_input(p: Path) -> List[Path]:
     """A directory becomes haproxy.cfg (if present) followed by conf.d/*.cfg, else all *.cfg sorted."""
-    if not p.is_dir():
+    if not path_is_dir(p):
         return [p]
     out: List[Path] = []
     main = p / "haproxy.cfg"
-    if main.is_file():
+    if path_is_file(main):
         out.append(main)
     for sub in (p / "conf.d", p):
-        if sub.is_dir():
+        if path_is_dir(sub):
             for c in sorted(sub.glob("*.cfg")):
-                if c.is_file() and c not in out:
+                if path_is_file(c) and c not in out:
                     out.append(c)
     return out
 
@@ -106,7 +109,7 @@ def audit_targets(targets: Dict[str, List[Path]], ctx: Ctx, version: str = "") -
         files = expand_input(p)
         if not files:
             continue
-        disp = ctx.display(p) + ("/" if p.is_dir() else "")
+        disp = ctx.display(p) + ("/" if path_is_dir(p) else "")
         doc = Doc("haproxy", files, ctx, disp)
         doc.version_override = version
         reports.append(audit_doc(doc.load()))
@@ -137,9 +140,9 @@ def discover(root: Path, limit: Optional[int] = None) -> Dict[str, List[Path]]:
     seen: Set[str] = set()
     for rel in _HAPROXY_DIRS:
         d = root / rel
-        if not d.is_dir():
+        if not path_is_dir(d):
             continue
-        if (d / "haproxy.cfg").is_file() or list(d.glob("*.cfg")) or (d / "conf.d").is_dir():
+        if path_is_file(d / "haproxy.cfg") or list(d.glob("*.cfg")) or path_is_dir(d / "conf.d"):
             if expand_input(d):
                 found["haproxy"].append(d)
                 seen.add(str(d.resolve()))

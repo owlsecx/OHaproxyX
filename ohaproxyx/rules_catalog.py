@@ -90,8 +90,8 @@ RULES: Dict[str, Dict[str, str]] = dict([
     # ── TLS (bind) ──────────────────────────────────────────────
     _rule('OHX-020', 'tls', 'high', 'Legacy SSL/TLS versions not disabled globally', 'CWE-327', 'T1557',
           'The global section has no "ssl-default-bind-options" containing no-sslv3 no-tlsv10 no-tlsv11 and'
-          ' no "ssl-min-ver TLSv1.2". Depending on the OpenSSL build, TLS 1.0/1.1 stay negotiable on every'
-          ' "bind ... ssl" listener.',
+          ' no "ssl-min-ver TLSv1.2". Before HAProxy 2.2, TLS 1.0/1.1 stay negotiable on every "bind ... ssl"'
+          ' listener; later versions default to TLSv1.2, but the setting documents the intent.',
           'Set "ssl-default-bind-options ssl-min-ver TLSv1.2 no-tls-tickets" in global (or the explicit'
           ' "no-sslv3 no-tlsv10 no-tlsv11" triplet on HAProxy < 1.8).'),
     _rule('OHX-021', 'tls', 'high', 'Minimum TLS version below TLSv1.2', 'CWE-326', 'T1557',

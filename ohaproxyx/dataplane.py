@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .presence import path_exists
 import re
 from typing import Any, Dict, Optional
 
@@ -105,7 +106,7 @@ def audit_dataplane(doc: Doc) -> Findings:
             v = c.get(k)
             if v:
                 rp = doc.ctx.real(v, p.parent)
-                if rp.exists() and is_world_writable(rp):
+                if path_exists(rp) and is_world_writable(rp):
                     ff.append(finding("OHX-105", evidence=k + " " + v + " mode " + mode_str(rp),
                                       file=disp, line=L.get(k, 0)))
     return ff

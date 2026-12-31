@@ -8,7 +8,7 @@
 # branches. Secrets masked everywhere, --root offline trees, CWE + MITRE
 # references and TXT / Markdown / JSON / CSV / SARIF 2.1.0 exports.
 
-__version__ = "1.0"
+__version__ = "2.0.0"
 __author__  = "khaled.s.haddad"
 __website__ = "owlsec.org"
 __license__ = "GPL-3.0"

@@ -129,14 +129,19 @@ def check_tls(m: Model) -> Findings:
     minv = opt_value(bo, "ssl-min-ver")
     rank = tls_rank(minv or "")
     trio = {"no-sslv3", "no-tlsv10", "no-tlsv11"}.issubset(set(bo))
-    legacy_off = (rank is not None and rank >= 3) or trio
+    own_min = [tls_rank(opt_value([x.lower() for x in d.args[2:]], "ssl-min-ver") or "") for _s, d in sslb]
+    legacy_off = (rank is not None and rank >= 3) or trio or (
+        bool(own_min) and all(v is not None and v >= 3 for v in own_min))
     weak_min = rank is not None and rank < 3
     if sslb or bo_d:
         if weak_min:
             ff.append(F("OHX-021", bo_d, "ssl-default-bind-options ssl-min-ver " + str(minv), g))
         elif not legacy_off:
             ev = "ssl-default-bind-options " + (" ".join(bo) if bo else "(absent)")
-            ff.append(F("OHX-020", bo_d or (sslb[0][1] if sslb else None), ev, g))
+            # HAProxy 2.2 and later start at TLSv1.2 on their own
+            old = version_branch(m.version_hint)
+            ff.append(F("OHX-020", bo_d or (sslb[0][1] if sslb else None), ev, g,
+                        severity=None if old and old < (2, 2) else "low"))
         for f in ("force-sslv3", "force-tlsv10", "force-tlsv11"):
             if f in bo:
                 ff.append(F("OHX-021", bo_d, "ssl-default-bind-options " + f, g))
@@ -156,7 +161,7 @@ def check_tls(m: Model) -> Findings:
         a = [x for x in d.args[2:]]
         al = [x.lower() for x in a]
         mv = opt_value(al, "ssl-min-ver")
-        if mv and (tls_rank(mv) or 9) < 3:
+        if mv and (tls_rank(mv) if tls_rank(mv) is not None else 9) < 3:
             ff.append(F("OHX-021", d, "bind ssl-min-ver " + mv, s))
         for f in ("force-sslv3", "force-tlsv10", "force-tlsv11"):
             if f in al:

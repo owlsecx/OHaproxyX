@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .presence import path_entries, path_exists, path_is_dir, path_is_file
 import re
 from pathlib import Path
 from typing import List, Optional, Set, Tuple
@@ -77,7 +78,7 @@ def check_pem(doc: Doc, p: Path, d: Directive, s: Section, ff: Findings) -> None
     target = p
     if key is False:
         side = [Path(str(p) + ".key"), p.with_suffix(".key")]
-        found = [x for x in side if x.is_file()]
+        found = [x for x in side if path_is_file(x)]
         if not found:
             ff.append(F("OHX-096", d, disp + " has no private key and no .key sidecar", s))
             return
@@ -118,19 +119,19 @@ def check_files(doc: Doc) -> Findings:
         if key in seen:
             continue
         seen.add(key)
-        if not p.exists():
+        if not path_exists(p):
             ff.append(F("OHX-094", d, kind + " " + raw, s))
             continue
         disp = doc.ctx.display(p)
         if kind == "crt":
-            if p.is_dir():
+            if path_is_dir(p):
                 if is_world_writable(p):
                     ff.append(F("OHX-097", d, disp + "/ mode " + mode_str(p), s))
                 n = 0
-                for c in sorted(p.iterdir()):
+                for c in sorted(path_entries(p)):
                     if n >= 200:
                         break
-                    if c.is_file() and c.suffix.lower() not in (".ocsp", ".issuer", ".sctl", ".key"):
+                    if path_is_file(c) and c.suffix.lower() not in (".ocsp", ".issuer", ".sctl", ".key"):
                         n += 1
                         check_pem(doc, c, d, s, ff)
             else:
@@ -140,9 +141,9 @@ def check_files(doc: Doc) -> Findings:
                 ff.append(F("OHX-092", d, disp + " mode " + mode_str(p), s))
             for e in _crtlist_entries(p)[:200]:
                 cp = _resolve_ref(doc, "crt", e)
-                if not cp.exists():
+                if not path_exists(cp):
                     ff.append(F("OHX-094", d, "crt-list entry " + e, s))
-                elif cp.is_file():
+                elif path_is_file(cp):
                     check_pem(doc, cp, d, s, ff)
         elif kind == "ca":
             if is_world_writable(p):
